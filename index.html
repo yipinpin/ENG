@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英文單字測驗</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 自定義一些過渡動畫效果 */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .correct-ans {
+            background-color: #22c55e !important; /* Tailwind green-500 */
+            color: white !important;
+            border-color: #22c55e !important;
+        }
+        .wrong-ans {
+            background-color: #ef4444 !important; /* Tailwind red-500 */
+            color: white !important;
+            border-color: #ef4444 !important;
+        }
+        .disabled-btn {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4 font-sans text-gray-800">
+
+    <!-- 主容器 -->
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden relative fade-in">
+        
+        <!-- 頂部裝飾條 -->
+        <div class="h-2 bg-blue-500 w-full"></div>
+
+        <div class="p-6 sm:p-8">
+            
+            <!-- 1. 開始畫面 -->
+            <div id="start-screen" class="text-center space-y-6 block">
+                <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                    </svg>
+                </div>
+                <h1 class="text-3xl font-bold text-gray-800">英文單字測驗</h1>
+                <p class="text-gray-500">測試你的英文詞彙量！共有 10 個問題，準備好就開始吧。</p>
+                <button onclick="startQuiz()" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-xl transition duration-300 transform hover:scale-105">
+                    開始測驗
+                </button>
+            </div>
+
+            <!-- 2. 測驗畫面 -->
+            <div id="quiz-screen" class="hidden space-y-6">
+                <!-- 進度條與計數 -->
+                <div class="flex justify-between items-center mb-2">
+                    <span id="question-progress" class="text-sm font-semibold text-gray-500">問題 1 / 10</span>
+                    <span id="score-display" class="text-sm font-bold text-blue-500">得分: 0</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                    <div id="progress-bar" class="bg-blue-500 h-2.5 rounded-full transition-all duration-300" style="width: 10%"></div>
+                </div>
+
+                <!-- 題目 -->
+                <div class="text-center my-8">
+                    <p class="text-sm text-gray-500 mb-1">請問這個單字的中文意思是？</p>
+                    <h2 id="question-word" class="text-4xl font-black text-gray-800 tracking-wider">Vocabulary</h2>
+                </div>
+
+                <!-- 選項按鈕 -->
+                <div id="options-container" class="space-y-3">
+                    <!-- 選項將透過 JavaScript 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 3. 結果畫面 -->
+            <div id="result-screen" class="hidden text-center space-y-6">
+                <div id="result-icon" class="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <!-- 圖標將由 JS 動態生成 -->
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800">測驗完成！</h2>
+                <div class="py-4">
+                    <p class="text-gray-500 mb-1">你的總得分是</p>
+                    <p id="final-score" class="text-5xl font-black text-blue-500">80<span class="text-2xl text-gray-400">/100</span></p>
+                </div>
+                <p id="feedback-message" class="text-lg font-medium text-gray-700"></p>
+                
+                <div class="pt-4 border-t border-gray-100">
+                    <button onclick="restartQuiz()" class="w-full bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-4 rounded-xl transition duration-300">
+                        再測驗一次
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // 題庫資料
+        const quizData = [
+            { word: "Abundant", options: ["豐富的", "缺乏的", "困難的", "簡單的"], answer: 0 },
+            { word: "Beneficial", options: ["有害的", "無聊的", "有益的", "危險的"], answer: 2 },
+            { word: "Consequence", options: ["原因", "後果", "過程", "目標"], answer: 1 },
+            { word: "Determine", options: ["猶豫", "決定", "放棄", "猜測"], answer: 1 },
+            { word: "Evaluate", options: ["評估", "忽略", "增加", "減少"], answer: 0 },
+            { word: "Frequent", options: ["罕見的", "昂貴的", "頻繁的", "便宜的"], answer: 2 },
+            { word: "Genuine", options: ["虛假的", "真正的", "普通的", "特別的"], answer: 1 },
+            { word: "Hesitate", options: ["果斷", "猶豫", "堅持", "放棄"], answer: 1 },
+            { word: "Identify", options: ["識別/認出", "隱藏", "破壞", "建設"], answer: 0 },
+            { word: "Justify", options: ["批評", "證明...是合理的", "取消", "延遲"], answer: 1 }
+        ];
+
+        // 應用程式狀態變數
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isAnswering = false; // 防止重複點擊
+
+        // DOM 元素
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const questionProgress = document.getElementById('question-progress');
+        const scoreDisplay = document.getElementById('score-display');
+        const progressBar = document.getElementById('progress-bar');
+        const questionWord = document.getElementById('question-word');
+        const optionsContainer = document.getElementById('options-container');
+        
+        const finalScore = document.getElementById('final-score');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const resultIcon = document.getElementById('resultIcon');
+
+        // 開始測驗
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            // 洗牌選項 (可選功能，這裡先洗牌每個題目的選項以增加隨機性)
+            // 為了保持答案正確，我們需要記住正確答案的文字
+            
+            startScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            quizScreen.classList.add('fade-in');
+            
+            loadQuestion();
+        }
+
+        // 載入題目
+        function loadQuestion() {
+            isAnswering = false;
+            const currentData = quizData[currentQuestionIndex];
+            
+            // 更新 UI 進度
+            questionProgress.innerText = `問題 ${currentQuestionIndex + 1} / ${quizData.length}`;
+            scoreDisplay.innerText = `得分: ${score}`;
+            progressBar.style.width = `${((currentQuestionIndex + 1) / quizData.length) * 100}%`;
+            
+            // 顯示單字
+            questionWord.innerText = currentData.word;
+            
+            // 清空並生成選項按鈕
+            optionsContainer.innerHTML = '';
+            
+            currentData.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.className = "w-full text-left p-4 rounded-xl border-2 border-gray-200 hover:border-blue-500 hover:bg-blue-50 font-medium text-gray-700 transition-all duration-200";
+                button.innerText = option;
+                // 綁定點擊事件
+                button.onclick = () => selectAnswer(index, button);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        // 選擇答案
+        function selectAnswer(selectedIndex, selectedButton) {
+            if (isAnswering) return;
+            isAnswering = true; // 鎖定狀態
+
+            const currentData = quizData[currentQuestionIndex];
+            const isCorrect = selectedIndex === currentData.answer;
+            const allButtons = optionsContainer.querySelectorAll('button');
+
+            // 禁用所有按鈕
+            allButtons.forEach(btn => btn.classList.add('disabled-btn'));
+
+            if (isCorrect) {
+                // 答對了
+                selectedButton.classList.add('correct-ans');
+                score += 10; // 每題 10 分
+                scoreDisplay.innerText = `得分: ${score}`;
+            } else {
+                // 答錯了
+                selectedButton.classList.add('wrong-ans');
+                // 標示正確答案
+                allButtons[currentData.answer].classList.add('correct-ans');
+            }
+
+            // 延遲 1.2 秒後進入下一題或顯示結果
+            setTimeout(() => {
+                currentQuestionIndex++;
+                if (currentQuestionIndex < quizData.length) {
+                    // 重新加入淡入動畫
+                    quizScreen.classList.remove('fade-in');
+                    void quizScreen.offsetWidth; // 觸發重繪
+                    quizScreen.classList.add('fade-in');
+                    loadQuestion();
+                } else {
+                    showResults();
+                }
+            }, 1200);
+        }
+
+        // 顯示結果
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            resultScreen.classList.add('fade-in');
+
+            finalScore.innerHTML = `${score}<span class="text-2xl text-gray-400">/100</span>`;
+            
+            const iconContainer = document.getElementById('result-icon');
+
+            // 根據分數給予不同評語與圖示
+            if (score === 100) {
+                feedbackMessage.innerText = "太完美了！你的英文單字量非常豐富！";
+                iconContainer.className = "w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4 bg-yellow-100 text-yellow-500";
+                iconContainer.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" /></svg>`;
+            } else if (score >= 70) {
+                feedbackMessage.innerText = "表現得很不錯！繼續保持學習的熱情。";
+                iconContainer.className = "w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4 bg-green-100 text-green-500";
+                iconContainer.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" /></svg>`;
+            } else {
+                feedbackMessage.innerText = "還有進步空間哦！多背單字一定會更熟練。";
+                iconContainer.className = "w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-4 bg-red-100 text-red-500";
+                iconContainer.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>`;
+            }
+        }
+
+        // 重新開始測驗
+        function restartQuiz() {
+            startQuiz();
+        }
+    </script>
+</body>
+</html>
